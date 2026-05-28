@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Slasher: Tebas Kronologi!</title>
+    <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0d0d1a;
+            --panel-bg: #1e1e36;
+            --primary: #ff007a;   /* Neon Pink */
+            --secondary: #00f0ff; /* Cyan */
+            --accent: #39ff14;    /* Neon Green */
+            --text-main: #ffffff;
+            --text-dark: #0d0d1a;
+            --border-width: 4px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'VT323', monospace;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+            background-image: 
+                linear-gradient(rgba(13, 13, 26, 0.9), rgba(13, 13, 26, 0.9)),
+                repeating-linear-gradient(0deg, transparent, transparent 2px, #000 2px, #000 4px);
+        }
+
+        /* UI Containers */
+        .screen {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+            width: 100%;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        /* 8-bit Pixel Box Style */
+        .pixel-box {
+            background: var(--panel-bg);
+            border: var(--border-width) solid #fff;
+            box-shadow: 
+                4px 4px 0px var(--primary),
+                -4px -4px 0px var(--secondary);
+            padding: 20px;
+            width: 100%;
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        h1, h2, h3 {
+            text-align: center;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-shadow: 2px 2px 0px var(--primary);
+            margin-bottom: 15px;
+        }
+
+        h1 { font-size: 2.5rem; color: var(--secondary); }
+        h2 { font-size: 1.8rem; color: var(--accent); }
+        p { font-size: 1.2rem; line-height: 1.4; margin-bottom: 15px; }
+
+        /* Forms & Buttons */
+        input {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 15px;
+            background: #000;
+            border: 2px solid var(--secondary);
+            color: var(--accent);
+            font-size: 1.2rem;
+            outline: none;
+        }
+        input::placeholder { color: #555; }
+
+        .btn {
+            display: inline-block;
+            width: 100%;
+            padding: 15px;
+            background: var(--secondary);
+            color: var(--text-dark);
+            border: 4px solid #fff;
+            font-size: 1.5rem;
+            text-transform: uppercase;
+            cursor: pointer;
+            box-shadow: 4px 4px 0px var(--primary);
+            transition: transform 0.1s, box-shadow 0.1s;
+            text-align: center;
+            margin-top: 10px;
+        }
+
+        .btn:active {
+            transform: translate(4px, 4px);
+            box-shadow: 0px 0px 0px var(--primary);
+        }
+        .btn-accent {
+            background: var(--primary);
+            color: #fff;
+            box-shadow: 4px 4px 0px var(--secondary);
+        }
+
+        /* Header / HUD */
+        .hud {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            font-size: 1.4rem;
+            background: #000;
+            padding: 10px;
+            border: 2px solid var(--accent);
+        }
+        .stat-highlight { color: var(--accent); }
+        
+        .progress-container {
+            width: 100%;
+            height: 20px;
+            background: #000;
+            border: 2px solid #fff;
+            margin-bottom: 15px;
+            position: relative;
+        }
+        .progress-bar {
+            height: 100%;
+            background: var(--secondary);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        /* Badges */
+        .badges {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin: 10px 0 20px 0;
+            width: 100%;
+        }
+        .badge {
+            width: 40px; height: 40px;
+            background: #333;
+            border: 2px solid #666;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.5rem;
+            opacity: 0.3;
+            filter: grayscale(100%);
+            transition: all 0.3s ease;
+        }
+        .badge.earned {
+            background: var(--accent);
+            border-color: #fff;
+            opacity: 1;
+            filter: grayscale(0%);
+            box-shadow: 0 0 10px var(--accent);
+        }
+
+        /* Slasher Game Area */
+        .message-container {
+            background: #e6e6e6;
+            border: var(--border-width) solid #fff;
+            padding: 20px;
+            width: 100%;
+            flex-grow: 1;
+            box-shadow: inset 4px 4px 0px rgba(0,0,0,0.1);
+            position: relative;
+            overflow: hidden;
+            color: #000;
+        }
+
+        .sender-info {
+            font-size: 1.2rem;
+            color: #555;
+            border-bottom: 2px dashed #999;
+            padding-bottom: 10px;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+
+        .sentence {
+            display: block;
+            font-size: 1.4rem;
+            line-height: 1.5;
+            margin-bottom: 8px;
+            padding: 5px;
+            cursor: pointer;
+            position: relative;
+            transition: background 0.2s, transform 0.1s;
+            border-radius: 4px;
+        }
+
+        .sentence:hover {
+            background: rgba(0, 240, 255, 0.2);
+        }
+
+        .sentence:active {
+            transform: scale(0.98);
+        }
+
+        /* Slash Effect Visuals */
+        .sentence.slashed {
+            background: rgba(57, 255, 20, 0.3);
+            color: #000;
+            pointer-events: none;
+        }
+        .sentence.slashed::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: -5%;
+            width: 110%;
+            height: 4px;
+            background: var(--primary);
+            box-shadow: 0 0 10px var(--primary);
+            transform: rotate(-2deg);
+            animation: slashAnim 0.3s ease-out forwards;
+        }
+
+        @keyframes slashAnim {
+            0% { width: 0%; opacity: 1;}
+            50% { width: 110%; opacity: 1;}
+            100% { width: 110%; opacity: 0.8;}
+        }
+
+        .sentence.wrong {
+            background: rgba(255, 0, 122, 0.3);
+            animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-2px, 0, 0); }
+            20%, 80% { transform: translate3d(4px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-6px, 0, 0); }
+            40%, 60% { transform: translate3d(6px, 0, 0); }
+        }
+
+        /* Floating Combos & Popups */
+        .popup-text {
+            position: absolute;
+            top: 30%; left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 2.5rem;
+            text-shadow: 2px 2px 0 #000;
+            z-index: 100;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s, transform 0.3s;
+            text-align: center;
+        }
+        .popup-text.show {
+            opacity: 1;
+            transform: translate(-50%, -80%);
+        }
+
+        .time-penalty { color: var(--primary); }
+        .combo-text { color: var(--accent); }
+
+        /* Utility */
+        .footer {
+            margin-top: auto;
+            padding: 10px;
+            text-align: center;
+            font-size: 0.9rem;
+            color: #666;
+        }
+
+        .floating { animation: float 3s ease-in-out infinite; }
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+
+        .controls {
+            position: absolute;
+            top: 10px; right: 10px;
+            z-index: 1000;
+        }
+        .mute-btn {
+            background: var(--panel-bg);
+            border: 2px solid #fff;
+            color: #fff;
+            padding: 5px 10px;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+
+        /* Feedback Item */
+        .feedback-item {
+            background: #000;
+            border: 1px solid #555;
+            padding: 10px;
+            margin-bottom: 10px;
+            font-size: 1.1rem;
+            text-align: left;
+        }
+        .feedback-item span.signal { color: var(--accent); display:block; margin-top:5px; font-weight: bold;}
+        .feedback-item span.noise { color: #888; display:block; font-size: 0.9rem;}
+
+    </style>
+</head>
+<body>
+
+    <div class="controls">
+        <button class="mute-btn" id="muteBtn" onclick="toggleMute()">🔊 AUDIO ON</button>
+    </div>
+
+    <!-- AUDIO ENGINE (Web Audio API Synthesizer) -->
+    <script>
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        let isMuted = false;
+        let bgmInterval;
+        let bgmStep = 0;
+
+        function toggleMute() {
+            isMuted = !isMuted;
+            document.getElementById('muteBtn').innerText = isMuted ? "🔇 AUDIO OFF" : "🔊 AUDIO ON";
+            if (isMuted && bgmInterval) clearInterval(bgmInterval);
+            else if (!isMuted && gameState === 'playing') startBGM();
+        }
+
+        function playTone(freq, type, duration, vol = 0.1) {
+            if (isMuted || audioCtx.state === 'suspended') return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        }
+
+        function sfxClick() { playTone(400, 'square', 0.1, 0.05); }
+        function sfxSlash() { 
+            // Bunyi tebasan (pitch menurun cepat)
+            if (isMuted || audioCtx.state === 'suspended') return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(1200, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.2);
+            gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.2);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.2);
+        }
+        function sfxWrong() {
+            playTone(150, 'sawtooth', 0.2, 0.1);
+            setTimeout(() => playTone(100, 'sawtooth', 0.3, 0.1), 150);
+        }
+        function sfxWin() {
+            [400, 500, 600, 800, 1000].forEach((f, i) => {
+                setTimeout(() => playTone(f, 'square', 0.1, 0.1), i * 100);
+            });
+        }
+        function sfxLose() {
+            [300, 250, 200, 150, 100].forEach((f, i) => {
+                setTimeout(() => playTone(f, 'sawtooth', 0.2, 0.1), i * 150);
+            });
+        }
+
+        function startBGM() {
+            if (isMuted) return;
+            clearInterval(bgmInterval);
+            const notes = [200, 200, 300, 250, 200, 150, 200, 400];
+            bgmInterval = setInterval(() => {
+                playTone(notes[bgmStep % notes.length], 'triangle', 0.2, 0.03);
+                bgmStep++;
+            }, 250);
+        }
+        function stopBGM() { clearInterval(bgmInterval); }
+
+        document.body.addEventListener('click', () => {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }, { once: true });
+    </script>
+
+    <!-- SCREEN 1: LOGIN -->
+    <div id="screen-login" class="screen active">
+        <div class="pixel-box floating">
+            <h1>SLASHER</h1>
+            <h2>TEBAS KRONOLOGI</h2>
+            <p style="text-align: center; color: #aaa;">"Jangan baca kronologi panjang, langsung temukan dan tebas intinya!"</p>
+            <input type="text" id="inputNama" placeholder="NAMA LENGKAP" autocomplete="off">
+            <input type="text" id="inputNik" placeholder="NIK KARYAWAN" autocomplete="off" pattern="[0-9]*">
+            <button class="btn" onclick="goToBriefing()">LOGIN SISTEM</button>
+        </div>
+        <div class="footer">Education & Training Dept. © 2026</div>
+    </div>
+
+    <!-- SCREEN 2: BRIEFING -->
+    <div id="screen-briefing" class="screen">
+        <div class="pixel-box">
+            <h2>MISSION BRIEFING</h2>
+            <p>Agen <span id="playerName" class="stat-highlight"></span>, bersiaplah!</p>
+            <p><b>WHY:</b> Waktu kita berharga. Terlalu banyak orang membuang waktu bercerita panjang lebar (Noise) sebelum menyampaikan tujuan utama (Signal).</p>
+            <p><b>OBJECTIVE:</b> Baca pesan di layar. <b>TAP/KLIK kalimat yang merupakan KESIMPULAN UTAMA (Inti)</b> secepat mungkin!</p>
+            <hr style="border-color:#555; margin: 15px 0;">
+            <p style="font-size: 1rem; color: #ccc;">
+                ✅ Benar = Poin & Combo naik<br>
+                ❌ Salah = Penalti Waktu (-5 Detik!)
+            </p>
+            <p style="font-size: 1rem; color: var(--accent);">Target: Selesaikan 6 Pesan Misi (Level 1 & 2).</p>
+            <button class="btn btn-accent" onclick="startGame()">SAYA SIAP MENEBAS!</button>
+        </div>
+    </div>
+
+    <!-- SCREEN 3: GAMEPLAY -->
+    <div id="screen-game" class="screen">
+        <div class="hud">
+            <div>LVL: <span id="uiLevel" class="stat-highlight">1</span></div>
+            <div>WAKTU: <span id="uiTime" class="stat-highlight">60</span>s</div>
+            <div>SKOR: <span id="uiScore" class="stat-highlight">0</span></div>
+        </div>
+        <div class="progress-container">
+            <div id="uiProgress" class="progress-bar"></div>
+        </div>
+        <div class="badges">
+            <div id="badge-lvl1" class="badge" title="Sertifikasi Level Mudah">⭐</div>
+            <div id="badge-lvl2" class="badge" title="Sertifikasi Level Sulit">🔥</div>
+        </div>
+        
+        <div class="message-container" id="messageContainer">
+            <div class="sender-info">New Message from: Rekan Kerja</div>
+            <div id="sentencesArea">
+                <!-- Sentences injected via JS -->
+            </div>
+            
+            <div class="popup-text combo-text" id="comboText">COMBO x2!</div>
+            <div class="popup-text time-penalty" id="penaltyText">-5 DETIK!</div>
+        </div>
+    </div>
+
+    <!-- SCREEN 4: DEBRIEF (RESULT) -->
+    <div id="screen-result" class="screen">
+        <div class="pixel-box">
+            <h1 id="resultTitle">MISI SELESAI</h1>
+            <h2 id="resultScore" style="color: #fff; font-size: 2.5rem; text-align: center;">SKOR: 0</h2>
+            <p id="resultMsg" style="text-align: center; color: var(--accent);"></p>
+            
+            <div style="margin: 20px 0;">
+                <h3 style="font-size: 1.2rem; text-align: left; color: var(--secondary);">DATA INTELEJEN (REKAP SIGNAL):</h3>
+                <div id="feedbackList" style="max-height: 250px; overflow-y: auto; border: 1px solid #555; padding: 5px;">
+                    <!-- Feedback items injected here -->
+                </div>
+            </div>
+
+            <button class="btn" onclick="location.reload()">RE-DEPLOY (Main Lagi)</button>
+        </div>
+        <div class="footer">Education & Training Dept. © 2026</div>
+    </div>
+
+    <!-- GAME LOGIC SCRIPT -->
+    <script>
+        // Data Game: 6 Soal (Slasher Mechanic)
+        const gameData = [
+            // Level 1: Mudah (4 Kalimat)
+            { id: 1, level: 1, sender: "IT Support", sentences: [
+                { text: "Dari jam 7 pagi tadi server absen fingerprint kita error.", isCore: false },
+                { text: "Tim IT udah coba restart tapi sistemnya masih nge-hang.", isCore: false },
+                { text: "Kata HRD perbaikannya bisa sampai siang nanti.", isCore: false },
+                { text: "Untuk absen pagi ini semuanya pakai form manual kertas dulu ya.", isCore: true }
+            ]},
+            { id: 2, level: 1, sender: "General Affairs", sentences: [
+                { text: "Barusan vendor katering ngabarin mobil mereka mogok di jalan.", isCore: false },
+                { text: "Mereka lagi nunggu mobil pengganti datang dari kantor pusat.", isCore: false },
+                { text: "Kemungkinan butuh waktu setengah jam untuk loading barang.", isCore: false },
+                { text: "Makan siang hari ini bakal telat sekitar 30 menit dari jadwal ya.", isCore: true }
+            ]},
+            { id: 3, level: 1, sender: "Admin Operasional", sentences: [
+                { text: "Tadi pagi teknisi mesin fotokopi lantai 2 nelpon saya.", isCore: false },
+                { text: "Katanya sparepart yang rusak baru bisa dikirim besok.", isCore: false },
+                { text: "Jadi hari ini mesinnya belum bisa diperbaiki sama sekali.", isCore: false },
+                { text: "Tolong infokan ke tim kalau print dokumen hari ini ditunda dulu.", isCore: true }
+            ]},
+            
+            // Level 2: Sulit (5 Kalimat, Kronologi lebih kompleks)
+            { id: 4, level: 2, sender: "Tim Gudang", sentences: [
+                { text: "Kemarin sore saya ngecek stok barang di gudang belakang.", isCore: false },
+                { text: "Ternyata kertas A4 sisa 2 rim dan tinta printer sisa 1 botol.", isCore: false },
+                { text: "Kalau kita nggak buru-buru pesen hari ini, besok pasti kehabisan.", isCore: false },
+                { text: "Bagian purchasing juga minta formnya diserahkan sebelum jam 12.", isCore: false },
+                { text: "Mohon segera ACC form permintaan ATK ini ya Pak biar diproses.", isCore: true }
+            ]},
+            { id: 5, level: 2, sender: "Customer Service", sentences: [
+                { text: "Klien dari PT Maju Jaya baru aja komplain via telepon.", isCore: false },
+                { text: "Barang yang kita kirim kemarin ternyata ada cacat produksi 2 pcs.", isCore: false },
+                { text: "Mereka minta kita segera tanggung jawab hari ini juga.", isCore: false },
+                { text: "Kalau nggak, mereka ngancam mau mutus kontrak kerja sama kita.", isCore: false },
+                { text: "Kita harus kirim 2 pcs barang pengganti ke sana hari ini juga.", isCore: true }
+            ]},
+            { id: 6, level: 2, sender: "Sekretaris Direksi", sentences: [
+                { text: "Jadwal rutin meeting mingguan kita kan biasanya hari Jumat sore.", isCore: false },
+                { text: "Tapi barusan ajudan Pak Bos ngasih info mendadak ke saya.", isCore: false },
+                { text: "Besok Pak Bos ada jadwal nerima tamu dari luar kota full seharian.", isCore: false },
+                { text: "Jadi beliau nggak bisa mimpin meeting kalau tetap hari Jumat.", isCore: false },
+                { text: "Meeting mingguan kita dimajukan ke hari Kamis jam 10 pagi ya.", isCore: true }
+            ]}
+        ];
+
+        // State Variables
+        let gameState = 'login'; 
+        let currentLevel = 1;
+        let score = 0;
+        let combo = 0;
+        let maxCombo = 0;
+        let timeLeft = 0;
+        let timerInterval;
+        let currentQuestionIndex = 0;
+        let currentLevelQuestions = [];
+        let questionsCompleted = 0;
+        let userProfile = { name: '', nik: '' };
+        let historyData = [];
+
+        // UI Flow
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+        }
+
+        function goToBriefing() {
+            const nama = document.getElementById('inputNama').value.trim();
+            const nik = document.getElementById('inputNik').value.trim();
+            
+            if (nama === '' || nik === '') {
+                alert("Harap masukkan Nama dan NIK!");
+                return;
+            }
+            sfxClick();
+            userProfile.name = nama;
+            userProfile.nik = nik;
+            document.getElementById('playerName').innerText = nama.toUpperCase();
+            showScreen('screen-briefing');
+        }
+
+        function startGame() {
+            sfxClick();
+            score = 0;
+            combo = 0;
+            currentLevel = 1;
+            questionsCompleted = 0;
+            historyData = [];
+            showScreen('screen-game');
+            if(!isMuted) startBGM();
+            initLevel();
+        }
+
+        function initLevel() {
+            document.getElementById('uiLevel').innerText = currentLevel;
+            
+            // Get questions for current level & shuffle them
+            currentLevelQuestions = gameData.filter(d => d.level === currentLevel);
+            currentLevelQuestions.sort(() => Math.random() - 0.5);
+            currentQuestionIndex = 0;
+            
+            // Set Timer per level
+            timeLeft = currentLevel === 1 ? 60 : 75; // 60s for 3 easy, 75s for 3 hard
+            startTimer();
+            
+            updateHUD();
+            loadQuestion();
+        }
+
+        function startTimer() {
+            clearInterval(timerInterval);
+            document.getElementById('uiTime').style.color = 'var(--accent)';
+            timerInterval = setInterval(() => {
+                if (gameState !== 'playing') return;
+                timeLeft--;
+                updateTimerDisplay();
+                
+                if(timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    endGame("WAKTU HABIS!", false);
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            document.getElementById('uiTime').innerText = timeLeft;
+            if(timeLeft <= 10) document.getElementById('uiTime').style.color = 'var(--primary)';
+            else document.getElementById('uiTime').style.color = 'var(--accent)';
+        }
+
+        function loadQuestion() {
+            if (currentQuestionIndex >= currentLevelQuestions.length) {
+                // Level Complete
+                gameState = 'paused';
+                clearInterval(timerInterval);
+                setTimeout(levelComplete, 1000);
+                return;
+            }
+
+            gameState = 'playing';
+            const qData = currentLevelQuestions[currentQuestionIndex];
+            
+            document.querySelector('.sender-info').innerText = `New Message from: ${qData.sender}`;
+            const container = document.getElementById('sentencesArea');
+            container.innerHTML = '';
+
+            // Render sentences (tidak diacak urutannya karena ini sebuah narasi/pesan)
+            qData.sentences.forEach((s, index) => {
+                container.innerHTML += `<div class="sentence" onclick="checkSentence(${index}, ${s.isCore}, this)">${s.text}</div>`;
+            });
+        }
+
+        function checkSentence(index, isCore, element) {
+            if (gameState !== 'playing') return;
+            
+            if (isCore) {
+                // BENAR
+                gameState = 'paused'; // Prevent double clicking
+                sfxSlash();
+                element.classList.add('slashed');
+                
+                combo++;
+                if (combo > maxCombo) maxCombo = combo;
+                let points = 200 * combo;
+                score += points;
+                questionsCompleted++;
+                
+                showPopup('comboText', `COMBO x${combo}\n+${points}`);
+                updateHUD();
+
+                // Save to history
+                const qData = currentLevelQuestions[currentQuestionIndex];
+                historyData.push({
+                    core: qData.sentences.find(s => s.isCore).text,
+                    noise: qData.sentences.find(s => !s.isCore).text // sample one noise
+                });
+
+                // Next question
+                setTimeout(() => {
+                    currentQuestionIndex++;
+                    loadQuestion();
+                }, 1200);
+
+            } else {
+                // SALAH (Kena Noise)
+                sfxWrong();
+                element.classList.add('wrong');
+                setTimeout(() => element.classList.remove('wrong'), 500);
+                
+                combo = 0;
+                timeLeft = Math.max(0, timeLeft - 5); // Penalti 5 detik
+                updateTimerDisplay();
+                showPopup('penaltyText', '-5 DETIK!');
+                updateHUD();
+                
+                if (timeLeft === 0) {
+                    clearInterval(timerInterval);
+                    endGame("WAKTU HABIS!", false);
+                }
+            }
+        }
+
+        function showPopup(elementId, text) {
+            const el = document.getElementById(elementId);
+            el.innerText = text;
+            el.classList.add('show');
+            setTimeout(() => el.classList.remove('show'), 1000);
+        }
+
+        function updateHUD() {
+            document.getElementById('uiScore').innerText = score;
+            let percent = (questionsCompleted / 6) * 100;
+            document.getElementById('uiProgress').style.width = percent + '%';
+        }
+
+        function levelComplete() {
+            sfxWin();
+            if (currentLevel === 1) {
+                document.getElementById('badge-lvl1').classList.add('earned');
+                alert("Level Mudah (Selesai)\nMulai scan kronologi yang lebih rumit!");
+                currentLevel = 2;
+                initLevel();
+            } else {
+                document.getElementById('badge-lvl2').classList.add('earned');
+                endGame("MISI BERHASIL!", true);
+            }
+        }
+
+        function endGame(title, isWin) {
+            gameState = 'result';
+            stopBGM();
+            if(!isWin) sfxLose();
+
+            document.getElementById('resultTitle').innerText = title;
+            document.getElementById('resultScore').innerText = `TOTAL SKOR: ${score}`;
+            
+            let msg = "";
+            if (score > 3000) msg = "LUAR BIASA! Insting 'Inti-Detail' kamu sangat tajam!";
+            else if (score > 1000) msg = "Kerja bagus! Terus latih mata kamu untuk menghindari Noise.";
+            else msg = "Jangan menyerah! Latih terus untuk tidak terjebak cerita kronologis.";
+            
+            document.getElementById('resultMsg').innerText = msg;
+
+            // Build Feedback
+            const feedBox = document.getElementById('feedbackList');
+            feedBox.innerHTML = '';
+            
+            if(historyData.length === 0) {
+                feedBox.innerHTML = '<p style="color:#aaa;">Tidak ada data misi yang terselesaikan.</p>';
+            } else {
+                historyData.forEach((item, idx) => {
+                    feedBox.innerHTML += `
+                        <div class="feedback-item">
+                            <span style="color:#fff;">Misi ${idx+1}:</span>
+                            <span class="signal">✅ INTI (Target): "${item.core}"</span>
+                            <span class="noise">❌ KRONOLOGI (Noise): "${item.noise}" (Diabaikan)</span>
+                        </div>
+                    `;
+                });
+            }
+
+            showScreen('screen-result');
+        }
+    </script>
+</body>
+</html>
